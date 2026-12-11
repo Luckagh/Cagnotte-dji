@@ -1,4 +1,1 @@
-# 2.5.0
-Démarrage, confidentialité, annulation, notifications, ventes à encaisser et relevés graphiques.
-
-Suppression du blocage de mise à jour et fusion des catégories de ventes.
+# Historique\n\n## v1.0.0\n- Cagnotte vierge, objectif et nom modifiables.\n- Opérations confirmées et en attente.\n- Sauvegardes JSON, PWA et contrôle obligatoire des versions.\n
