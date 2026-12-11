@@ -1,2 +1,4 @@
-# 2.0.0
-- Chargement animé, graphique, thèmes, notifications locales, mises à jour obligatoires.
+# 2.5.0
+Démarrage, confidentialité, annulation, notifications, ventes à encaisser et relevés graphiques.
+
+Suppression du blocage de mise à jour et fusion des catégories de ventes.
