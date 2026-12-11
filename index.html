@@ -34,7 +34,7 @@
     <div class="stats">
       <div class="stat"><span class="muted">Objectif</span><b id="goalLabel">569,00 €</b></div>
       <div class="stat"><span class="muted">Il reste</span><b id="remaining">209,00 €</b></div>
-      <div class="stat"><span class="muted">En attente</span><b id="pendingTotal">167,00 €</b></div>
+      <div class="stat"><span class="muted">À encaisser</span><b id="pendingTotal">167,00 €</b></div>
       <div class="stat"><span class="muted">Avec les ventes</span><b id="potentialTotal">527,00 €</b></div>
     </div>
     <div class="bar"><div class="fill" id="progressFill"></div></div>
@@ -46,7 +46,7 @@
       <label for="label">Intitulé</label><input id="label" maxlength="70" placeholder="Ex. Vente Vinted" required>
       <div class="formgrid">
         <div><label for="amount">Montant (€)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
-        <div><label for="status">Statut</label><select id="status"><option value="confirmed">Confirmée</option><option value="pending">En attente</option></select></div>
+        <div><label for="status">Statut</label><select id="status"><option value="confirmed">Confirmée</option><option value="pending">À encaisser</option></select></div>
       </div>
       <button type="submit">Ajouter à la cagnotte</button>
     </form>
@@ -56,11 +56,11 @@
     <div id="confirmedList"></div>
   </section>
   <section class="card">
-    <div class="row"><h2>Ventes en attente</h2><span class="tag pending">Non encaissées</span></div>
+    <div class="row"><h2>Ventes à encaisser</h2><span class="tag pending">Non encaissées</span></div>
     <div id="pendingList"></div>
   </section>
   <section class="card">
-    <h2>Sauvegarde et données</h2>
+    <h2>Notifications iPhone</h2><div class="actions"><button id="enableNotifications">Autoriser les notifications</button><button class="secondary" id="testNotification">Tester</button></div><p class="notice" id="notificationStatus" role="status">Installe la cagnotte sur l’écran d’accueil pour activer les notifications.</p></section><section class="card"><h2>Sauvegarde et données</h2>
     <div class="actions">
       <button class="secondary" id="exportBtn">Exporter une sauvegarde</button>
       <button class="secondary" id="importBtn">Importer une sauvegarde</button>
@@ -69,7 +69,7 @@
     <input class="hidden" type="file" id="importFile" accept="application/json">
     <p class="notice">Les changements sont enregistrés automatiquement sur cet iPhone, dans les données du site de Safari. Pour éviter toute perte, exporte régulièrement une sauvegarde. Effacer les données du site ou utiliser un autre navigateur/appareil peut supprimer ou ne pas retrouver ces données.</p>
   </section>
-  <p class="notice" style="text-align:center">Application personnelle • Les ventes en attente ne sont pas incluses dans l’épargne confirmée.</p>
+  <p class="notice" style="text-align:center">Application personnelle • Les ventes à encaisser ne sont pas incluses dans l’épargne confirmée.</p>
 </main>
 <dialog id="editDialog">
   <h2>Modifier l’opération</h2>
@@ -101,6 +101,13 @@ const initial={
 };
 let state=load();
 let editing=null;
+const noticeStatus=document.getElementById('notificationStatus');
+function notificationStatus(){noticeStatus.textContent=!('Notification' in window)?'Notifications indisponibles ici. Ouvre la cagnotte depuis l’écran d’accueil.':Notification.permission==='granted'?'Notifications autorisées.':Notification.permission==='denied'?'Notifications refusées. Vérifie les réglages iOS.':'Autorisation nécessaire.';}
+async function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return;try{const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.active)throw Error();await reg.showNotification(title,{body,icon:'./icon-192.png'});}catch(e){noticeStatus.textContent='Impossible d’afficher la notification. Réessaie après avoir relancé l’application.';}}
+document.getElementById('enableNotifications').onclick=async()=>{if(!('Notification' in window)){notificationStatus();return;}try{await Notification.requestPermission();notificationStatus();if(Notification.permission==='granted')await notify('Cagnotte DJI','Les notifications sont activées.');}catch(e){noticeStatus.textContent='Autorisation indisponible sur cet appareil.';}};
+document.getElementById('testNotification').onclick=()=>{notificationStatus();notify('Cagnotte DJI','Notification de test.');};
+function milestone(before){const after=sum(state.confirmed)/state.goal*100;const reached=[25,50,75,100].filter(n=>before<n&&after>=n).pop();if(reached)notify('Objectif : '+reached+' %','Épargne confirmée : '+money(sum(state.confirmed)));}
+notificationStatus();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.confirmed)&&Array.isArray(s.pending)&&Number(s.goal)>0)return s;}catch(e){}return structuredClone(initial);}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function money(n){return Number(n).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
@@ -121,17 +128,17 @@ function render(){
 function renderList(id,items,pending){
  const el=document.getElementById(id);
  if(!items.length){el.innerHTML='<div class="empty">Aucune opération.</div>';return;}
- el.innerHTML=items.map(x=>`<div class="item"><div class="row"><div><div class="item-title">${esc(x.label)}</div><div class="muted">${money(x.amount)}</div></div><span class="tag ${pending?'pending':''}">${pending?'En attente':'Confirmée'}</span></div><div class="item-actions">${pending?`<button class="small" data-action="confirm" data-id="${x.id}">Confirmer</button>`:''}<button class="small secondary" data-action="edit" data-id="${x.id}" data-pending="${pending}">Modifier</button><button class="small danger" data-action="delete" data-id="${x.id}" data-pending="${pending}">Supprimer</button></div></div>`).join('');
+ el.innerHTML=items.map(x=>`<div class="item"><div class="row"><div><div class="item-title">${esc(x.label)}</div><div class="muted">${money(x.amount)}</div></div><span class="tag ${pending?'pending':''}">${pending?'À encaisser':'Confirmée'}</span></div><div class="item-actions">${pending?`<button class="small" data-action="confirm" data-pending="true" data-id="${x.id}">Encaisser</button>`:''}<button class="small secondary" data-action="edit" data-id="${x.id}" data-pending="${pending}">Modifier</button><button class="small danger" data-action="delete" data-id="${x.id}" data-pending="${pending}">Supprimer</button></div></div>`).join('');
 }
 document.getElementById('addForm').addEventListener('submit',e=>{
  e.preventDefault();const label=document.getElementById('label').value.trim(),amount=Number(document.getElementById('amount').value),status=document.getElementById('status').value;
  if(!label||!Number.isFinite(amount)||amount<=0)return;
- state[status==='pending'?'pending':'confirmed'].push({id:crypto.randomUUID(),label,amount:Math.round(amount*100)/100});save();e.target.reset();render();
+ const before=sum(state.confirmed)/state.goal*100;state[status==='pending'?'pending':'confirmed'].push({id:crypto.randomUUID(),label,amount:Math.round(amount*100)/100});save();e.target.reset();render();notify(status==='pending'?'Vente à encaisser':'Épargne ajoutée',label+' : '+money(amount));milestone(before);
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b)return;
  const pending=b.dataset.pending==='true',arr=pending?state.pending:state.confirmed,idx=arr.findIndex(x=>x.id===b.dataset.id);if(idx<0)return;
- if(b.dataset.action==='confirm'){state.confirmed.push(arr.splice(idx,1)[0]);save();render();}
+ if(b.dataset.action==='confirm'){const before=sum(state.confirmed)/state.goal*100;const item=arr.splice(idx,1)[0];state.confirmed.push(item);save();render();notify('Vente encaissée',item.label+' : '+money(item.amount));milestone(before);}
  if(b.dataset.action==='delete'){if(confirm('Supprimer définitivement cette opération de cette cagnotte ?')){arr.splice(idx,1);save();render();}}
  if(b.dataset.action==='edit'){editing={id:b.dataset.id,pending};const x=arr[idx];document.getElementById('editLabel').value=x.label;document.getElementById('editAmount').value=x.amount;document.getElementById('editDialog').showModal();}
 });
