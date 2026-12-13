@@ -1,1 +1,2 @@
-# Historique\n\n## v1.0.0\n- Cagnotte vierge, objectif et nom modifiables.\n- Opérations confirmées et en attente.\n- Sauvegardes JSON, PWA et contrôle obligatoire des versions.\n
+# 2.0.0
+Horloge, nouveau logo, chargement animé, notifications et statut, sauvegarde originale, mode hors ligne. Sans IA ni mise à jour obligatoire.

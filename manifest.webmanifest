@@ -1,5 +1,5 @@
 {
-  "name": "Ma cagnotte DJI",
+  "name": "Cagnotte DJI",
   "short_name": "Cagnotte DJI",
   "start_url": "./",
   "display": "standalone",
@@ -16,5 +16,7 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "./",
+  "scope": "./"
 }

@@ -24,11 +24,13 @@
     .item-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.empty{color:var(--muted);font-size:14px;padding:8px 0}.notice{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
     dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);width:min(92vw,480px);padding:20px}dialog::backdrop{background:#0009}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
     @media(max-width:480px){.formgrid{grid-template-columns:1fr}.amount{font-size:34px}}
-  </style>
+  
+ #splash{position:fixed;inset:0;z-index:100;background:#0b1020;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .2s}#splash img{width:96px;height:96px;border-radius:22px}.spinner{width:35px;height:35px;border-radius:50%;background:conic-gradient(transparent 5%,var(--accent) 90%,white);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),black 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),black 0);animation:spin .85s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#clock{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}#notificationWrap{overflow:hidden}#notificationWrap .card{margin:0 0 12px}#notificationButton.ok{background:#153b30;color:#57d6a0}button:disabled{opacity:.5} [hidden]{display:none!important}
+ </style>
 </head>
-<body>
+<body><div id="splash"><img src="icon-192.png" alt=""><strong style="font-size:25px">Cagnotte DJI</strong><div class="spinner"></div><span class="notice">Version 2.0.0</span></div><script>setTimeout(()=>{const e=document.getElementById("splash");e.style.opacity="0";e.style.pointerEvents="none";setTimeout(()=>e.remove(),200)},1600)</script>
 <main>
-  <header class="top"><div class="eyebrow">Suivi de ton objectif</div><h1>Ma cagnotte DJI</h1><p class="sub">DJI Mini 3 + DJI RC</p></header>
+  <header class="top"><div class="row"><div><div class="notice" id="date"></div><div id="clock"></div></div><img src="icon-192.png" width="64" height="64" alt="" style="border-radius:16px"></div><div class="eyebrow">Suivi de ton objectif</div><h1>Ma cagnotte DJI</h1><p class="sub">DJI Mini 3 + DJI RC</p></header>
   <section class="card">
     <div class="muted">Épargne confirmée</div><div class="amount" id="confirmedTotal">360,00 €</div>
     <div class="stats">
@@ -59,8 +61,8 @@
     <div class="row"><h2>Ventes à encaisser</h2><span class="tag pending">Non encaissées</span></div>
     <div id="pendingList"></div>
   </section>
-  <section class="card">
-    <h2>Notifications iPhone</h2><div class="actions"><button id="enableNotifications">Autoriser les notifications</button><button class="secondary" id="testNotification">Tester</button></div><p class="notice" id="notificationStatus" role="status">Installe la cagnotte sur l’écran d’accueil pour activer les notifications.</p></section><section class="card"><h2>Sauvegarde et données</h2>
+  <div id="notificationWrap"><section class="card" id="notificationPanel">
+    <h2>Notifications iPhone</h2><div class="actions"><button id="enableNotifications">Autoriser les notifications</button><button class="secondary" id="testNotification">Tester</button></div><p class="notice" id="notificationStatus" role="status">Installe la cagnotte sur l’écran d’accueil pour activer les notifications.</p></section></div><section class="card"><h2>Sauvegarde et données</h2>
     <div class="actions">
       <button class="secondary" id="exportBtn">Exporter une sauvegarde</button>
       <button class="secondary" id="importBtn">Importer une sauvegarde</button>
@@ -70,7 +72,7 @@
     <p class="notice">Les changements sont enregistrés automatiquement sur cet iPhone, dans les données du site de Safari. Pour éviter toute perte, exporte régulièrement une sauvegarde. Effacer les données du site ou utiliser un autre navigateur/appareil peut supprimer ou ne pas retrouver ces données.</p>
   </section>
   <p class="notice" style="text-align:center">Application personnelle • Les ventes à encaisser ne sont pas incluses dans l’épargne confirmée.</p>
-</main>
+<p class="notice" style="text-align:center">v2.0.0</p><div style="text-align:right"><button class="secondary" id="notificationButton">🔔 Notifications</button></div></main><dialog id="notificationDialog"><h2>Notifications iPhone</h2><p id="notificationDetail" class="notice"></p><div class="actions"><button id="notificationManage">Autoriser</button><button class="secondary" id="notificationRetest">Tester</button><button class="secondary" id="notificationClose">Fermer</button></div></dialog>
 <dialog id="editDialog">
   <h2>Modifier l’opération</h2>
   <form id="editForm">
@@ -101,15 +103,20 @@ const initial={
 };
 let state=load();
 let editing=null;
-const noticeStatus=document.getElementById('notificationStatus');
-function notificationStatus(){noticeStatus.textContent=!('Notification' in window)?'Notifications indisponibles ici. Ouvre la cagnotte depuis l’écran d’accueil.':Notification.permission==='granted'?'Notifications autorisées.':Notification.permission==='denied'?'Notifications refusées. Vérifie les réglages iOS.':'Autorisation nécessaire.';}
-async function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return;try{const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.active)throw Error();await reg.showNotification(title,{body,icon:'./icon-192.png'});}catch(e){noticeStatus.textContent='Impossible d’afficher la notification. Réessaie après avoir relancé l’application.';}}
-document.getElementById('enableNotifications').onclick=async()=>{if(!('Notification' in window)){notificationStatus();return;}try{await Notification.requestPermission();notificationStatus();if(Notification.permission==='granted')await notify('Cagnotte DJI','Les notifications sont activées.');}catch(e){noticeStatus.textContent='Autorisation indisponible sur cet appareil.';}};
-document.getElementById('testNotification').onclick=()=>{notificationStatus();notify('Cagnotte DJI','Notification de test.');};
-function milestone(before){const after=sum(state.confirmed)/state.goal*100;const reached=[25,50,75,100].filter(n=>before<n&&after>=n).pop();if(reached)notify('Objectif : '+reached+' %','Épargne confirmée : '+money(sum(state.confirmed)));}
-notificationStatus();
+const $=id=>document.getElementById(id), noticeStatus=$('notificationStatus'), testKey=KEY+'-notification-tested';
+let animating=false, animation=null, tested=false;try{tested=localStorage.getItem(testKey)==='1'}catch(e){}
+const permission=()=>('Notification' in window)?Notification.permission:'unsupported';
+function notificationStatus(){const p=permission(),ok=p==='granted';if(!ok){tested=false;try{localStorage.removeItem(testKey)}catch(e){}if(animation)animation.cancel();animating=false;}
+ const text=ok?'Notifications autorisées.':p==='denied'?'Notifications refusées. Vérifie les réglages iOS.':p==='unsupported'?'Ouvre la cagnotte depuis l’écran d’accueil pour activer les notifications.':'Autorisation nécessaire.';
+ noticeStatus.textContent=text;$('notificationDetail').textContent=text;$('notificationButton').textContent=ok?'✅ Notification OK':'🔔 Activer les notifications';$('notificationButton').classList.toggle('ok',ok);$('notificationWrap').hidden=ok&&tested&&!animating;$('enableNotifications').disabled=ok||p==='unsupported'||p==='denied';$('testNotification').disabled=!ok||animating;$('notificationManage').disabled=$('enableNotifications').disabled;$('notificationRetest').disabled=!ok||animating;}
+async function notify(title,body){if(permission()!=='granted')return false;try{const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.active)throw Error();await reg.showNotification(title,{body,icon:'./icon-192.png'});return true;}catch(e){noticeStatus.textContent=$('notificationDetail').textContent='Envoi impossible. Réessaie après avoir relancé l’application.';return false;}}
+async function authorize(){try{if(permission()==='default')await Notification.requestPermission();}catch(e){}notificationStatus();}
+async function test(){if(animating||permission()!=='granted')return;animating=true;notificationStatus();if(!await notify("Cagnotte DJI",'Notification de test.')){animating=false;$('testNotification').disabled=false;$('notificationRetest').disabled=false;return;}if(permission()!=='granted'){animating=false;notificationStatus();return;}if(!tested){$('notificationDialog').close();noticeStatus.textContent='Test réussi.';const wrap=$('notificationWrap');wrap.scrollIntoView({block:'nearest'});const height=wrap.getBoundingClientRect().height;animation=wrap.animate([{clipPath:'inset(0 0 0 0)',height:height+'px'},{clipPath:'inset(0 0 0 85%)',height:height+'px',offset:.85},{clipPath:'inset(0 0 0 100%)',height:'0px'}],{duration:3000,easing:'linear',fill:'forwards'});try{await animation.finished}catch(e){animating=false;notificationStatus();return;}animation.cancel();animation=null;}tested=true;try{localStorage.setItem(testKey,'1')}catch(e){}animating=false;notificationStatus();}
+$('enableNotifications').onclick=authorize;$('testNotification').onclick=test;$('notificationManage').onclick=authorize;$('notificationRetest').onclick=test;$('notificationButton').onclick=()=>{notificationStatus();$('notificationDialog').showModal()};$('notificationClose').onclick=()=>$('notificationDialog').close();
+function milestone(before){if(!state.goal)return;const after=sum(state.confirmed)/state.goal*100;const reached=[25,50,75,100].filter(n=>before<n&&after>=n).pop();if(reached)notify('Objectif : '+reached+' %','Épargne confirmée : '+money(sum(state.confirmed)));}
+function clock(){const d=new Date();$('date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('clock').textContent=d.toLocaleTimeString('fr-FR');}clock();setInterval(clock,1000);notificationStatus();window.addEventListener('focus',notificationStatus);document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock();notificationStatus()}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.confirmed)&&Array.isArray(s.pending)&&Number(s.goal)>0)return s;}catch(e){}return structuredClone(initial);}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert("Enregistrement impossible. Exporte une sauvegarde.");throw e;}}
 function money(n){return Number(n).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
 function sum(a){return a.reduce((t,x)=>t+Number(x.amount),0);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -128,17 +135,17 @@ function render(){
 function renderList(id,items,pending){
  const el=document.getElementById(id);
  if(!items.length){el.innerHTML='<div class="empty">Aucune opération.</div>';return;}
- el.innerHTML=items.map(x=>`<div class="item"><div class="row"><div><div class="item-title">${esc(x.label)}</div><div class="muted">${money(x.amount)}</div></div><span class="tag ${pending?'pending':''}">${pending?'À encaisser':'Confirmée'}</span></div><div class="item-actions">${pending?`<button class="small" data-action="confirm" data-pending="true" data-id="${x.id}">Encaisser</button>`:''}<button class="small secondary" data-action="edit" data-id="${x.id}" data-pending="${pending}">Modifier</button><button class="small danger" data-action="delete" data-id="${x.id}" data-pending="${pending}">Supprimer</button></div></div>`).join('');
+ el.innerHTML=items.map(x=>`<div class="item"><div class="row"><div><div class="item-title">${esc(x.label)}</div><div class="muted">${money(x.amount)}</div></div><span class="tag ${pending?'pending':''}">${pending?'À encaisser':'Confirmée'}</span></div><div class="item-actions">${pending?`<button class="small" data-action="confirm" data-pending="true" data-id="${esc(x.id)}">Encaisser</button>`:''}<button class="small secondary" data-action="edit" data-id="${esc(x.id)}" data-pending="${pending}">Modifier</button><button class="small danger" data-action="delete" data-id="${esc(x.id)}" data-pending="${pending}">Supprimer</button></div></div>`).join('');
 }
 document.getElementById('addForm').addEventListener('submit',e=>{
  e.preventDefault();const label=document.getElementById('label').value.trim(),amount=Number(document.getElementById('amount').value),status=document.getElementById('status').value;
  if(!label||!Number.isFinite(amount)||amount<=0)return;
- const before=sum(state.confirmed)/state.goal*100;state[status==='pending'?'pending':'confirmed'].push({id:crypto.randomUUID(),label,amount:Math.round(amount*100)/100});save();e.target.reset();render();notify(status==='pending'?'Vente à encaisser':'Épargne ajoutée',label+' : '+money(amount));milestone(before);
+ const before=(state.goal?sum(state.confirmed)/state.goal*100:0);state[status==='pending'?'pending':'confirmed'].push({id:crypto.randomUUID(),label,amount:Math.round(amount*100)/100});save();e.target.reset();render();notify(status==='pending'?'Vente à encaisser':'Épargne ajoutée',label+' : '+money(amount));milestone(before);
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b)return;
  const pending=b.dataset.pending==='true',arr=pending?state.pending:state.confirmed,idx=arr.findIndex(x=>x.id===b.dataset.id);if(idx<0)return;
- if(b.dataset.action==='confirm'){const before=sum(state.confirmed)/state.goal*100;const item=arr.splice(idx,1)[0];state.confirmed.push(item);save();render();notify('Vente encaissée',item.label+' : '+money(item.amount));milestone(before);}
+ if(b.dataset.action==='confirm'){const before=(state.goal?sum(state.confirmed)/state.goal*100:0);const item=arr.splice(idx,1)[0];state.confirmed.push(item);save();render();notify('Vente encaissée',item.label+' : '+money(item.amount));milestone(before);}
  if(b.dataset.action==='delete'){if(confirm('Supprimer définitivement cette opération de cette cagnotte ?')){arr.splice(idx,1);save();render();}}
  if(b.dataset.action==='edit'){editing={id:b.dataset.id,pending};const x=arr[idx];document.getElementById('editLabel').value=x.label;document.getElementById('editAmount').value=x.amount;document.getElementById('editDialog').showModal();}
 });

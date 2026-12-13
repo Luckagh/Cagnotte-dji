@@ -1,1 +1,3 @@
-Installer tous les fichiers sur le même dépôt. Ouvrir depuis écran d’accueil iOS 16.4 ou ultérieur. Autoriser puis tester. Notifications déclenchées par les actions dans l’application uniquement. Aucun serveur Web Push. Sauvegarder avant installation. Clé de stockage inchangée.
+# Cagnotte DJI v2.0.0
+
+Exporter une sauvegarde avant mise à jour. Déployer tous les fichiers à la racine du dépôt existant, sans changer son URL. Ouvrir en ligne puis ajouter à l’écran d’accueil sur iPhone. Les notifications locales nécessitent une autorisation et un service worker actif. Aucun serveur push.
